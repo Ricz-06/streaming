@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Streaming · Flujo y UML</title>
+  <style>
+    :root{
+      --bg:#0b1020; --panel:#121936; --muted:#8ea0ff; --text:#e9ecff; --accent:#6aa1ff; --good:#1dd1a1; --warn:#ff9f43; --bad:#ff6b6b;
+      --border: rgba(255,255,255,.08);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, "Helvetica Neue", Arial, sans-serif;
+      color:var(--text); background: radial-gradient(1200px 600px at 70% -10%, rgba(106,161,255,.15), transparent), var(--bg);
+    }
+    a{color:var(--muted); text-decoration:none}
+    header{
+      position:sticky; top:0; z-index:20; backdrop-filter:saturate(140%) blur(10px);
+      background: linear-gradient(180deg, rgba(11,16,32,.86), rgba(11,16,32,.6)); border-bottom:1px solid var(--border);
+    }
+    .wrap{max-width:1100px; margin:auto; padding:18px 20px}
+    .brand{display:flex; align-items:center; gap:12px}
+    .logo{width:36px; height:36px; border-radius:12px; background: linear-gradient(135deg, #6aa1ff, #a78bfa 60%, #1dd1a1);
+      display:grid; place-items:center; font-weight:800; letter-spacing:.5px}
+    nav{display:flex; gap:14px; flex-wrap:wrap}
+    .grid{display:grid; gap:16px}
+    .hero{display:grid; gap:14px; padding:40px 20px}
+    .hero h1{font-size: clamp(28px, 3.5vw, 44px); margin:0}
+    .hero p{margin:.25rem 0 0; opacity:.9}
+
+    /* Cards */
+    .cards{display:grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap:16px}
+    .card{background:linear-gradient(180deg, rgba(18,25,54,.9), rgba(18,25,54,.7)); border:1px solid var(--border); border-radius:18px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    .card h3{margin:0 0 8px; font-size:18px}
+    .chip{display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background: rgba(255,255,255,.04); font-size:12px}
+
+    /* Section titles */
+    section{scroll-margin-top:80px}
+    h2{font-size: clamp(22px, 2.5vw, 30px); margin:24px 0 8px}
+    p.lead{opacity:.9}
+
+    /* Flow mini-map (SVG) */
+    .flow{background:linear-gradient(180deg, rgba(18,25,54,.85), rgba(18,25,54,.65)); border:1px solid var(--border); border-radius:16px; padding:16px}
+    .flow svg{width:100%; height:auto; display:block}
+
+    /* Simulator */
+    .sim{display:grid; grid-template-columns: 1fr; gap:14px}
+    .btns{display:flex; flex-wrap:wrap; gap:10px}
+    button{
+      background:linear-gradient(180deg, #2a3569, #1e2a56); color:var(--text); border:1px solid var(--border); padding:10px 14px; border-radius:12px; cursor:pointer; transition:.2s transform ease, .2s background ease; font-weight:600
+    }
+    button:hover{transform: translateY(-1px)}
+    .btn-outline{background:transparent; border-color:#3850b5}
+    .btn-good{background: linear-gradient(180deg, #1dd1a1, #10ac84); color:#081316}
+    .btn-bad{background: linear-gradient(180deg, #ff6b6b, #ee5253)}
+
+    .kbd{font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size:12px; background:rgba(255,255,255,.08); padding:2px 6px; border-radius:6px; border:1px solid var(--border)}
+
+    /* Timeline */
+    .timeline{position:relative; padding-left:20px}
+    .timeline::before{content:""; position:absolute; left:8px; top:0; bottom:0; width:2px; background:linear-gradient(180deg, #6aa1ff, transparent)}
+    .tl-item{position:relative; margin:10px 0 10px 10px}
+    .tl-item::before{content:""; position:absolute; left:-14px; top:6px; width:10px; height:10px; border-radius:50%; background:#6aa1ff; box-shadow:0 0 0 4px rgba(106,161,255,.15)}
+
+    /* Table-like lists */
+    .list{display:grid; gap:8px}
+    .list .row{display:flex; align-items:flex-start; gap:10px}
+    .row .tag{min-width:140px; font-weight:700; color:var(--muted)}
+
+    /* Footer & print */
+    footer{opacity:.7; padding:30px 0}
+    @media (min-width: 900px){
+      .hero{grid-template-columns: 1.1fr .9fr; align-items:center}
+    }
+    @media print{
+      header, .nav, .sim, .flow svg{display:none !important}
+      body{background:white; color:#111}
+      .card{break-inside:avoid}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap" style="display:flex; align-items:center; justify-content:space-between; gap:16px">
+      <div class="brand">
+        <div class="logo">S</div>
+        <div>
+          <strong>Streaming</strong><br/>
+          <small style="opacity:.7">Flujo · UML · Documentación</small>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="#intro">Intro</a>
+        <a href="#actores">Actores</a>
+        <a href="#casos">Casos de uso</a>
+        <a href="#clases">Clases</a>
+        <a href="#flujo">Flujo (mini)</a>
+        <a href="#simulador">Simulador</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="intro" class="hero">
+      <div>
+        <h1>Plataforma <span style="color:var(--accent)">Streaming</span></h1>
+        <p class="lead">Documento con el resumen del sistema, mini-diagrama del flujo “Continuar viendo”, y un simulador interactivo para mostrar decisiones en vivo.</p>
+        <div class="cards" style="margin-top:14px">
+          <div class="chip">🎯 Objetivo: experiencia fluida para retomar contenidos</div>
+          <div class="chip">🧩 Diagrama grande → dividido en secciones</div>
+          <div class="chip">⌨️ Hecho con HTML + CSS + JS</div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Cómo usar este documento</h3>
+        <div class="timeline">
+          <div class="tl-item"><strong>1) Introducción:</strong> qué es Streaming y qué cubre el flujo.</div>
+          <div class="tl-item"><strong>2) Actores y Casos:</strong> repasar rápidamente quién hace qué.</div>
+          <div class="tl-item"><strong>3) Mini-diagrama:</strong> mostrar el flujo “Continuar viendo”.</div>
+          <div class="tl-item"><strong>4) Simulador:</strong> decidir rutas y ver el resultado en vivo.</div>
+          <div class="tl-item"><strong>5) Cierre:</strong> beneficios para el usuario y relación con UML.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="actores">
+      <h2>Actores del sistema</h2>
+      <div class="cards">
+        <div class="card"><h3>Usuario registrado</h3><p>Inicia sesión, busca, reproduce y continúa desde el punto donde dejó el contenido.</p></div>
+        <div class="card"><h3>Visitante</h3><p>Navega y ve descripciones, pero no puede reproducir video.</p></div>
+        <div class="card"><h3>Sistema Streaming</h3><p>Administra usuarios, contenidos (películas/series), reproducción e historial.</p></div>
+      </div>
+    </section>
+
+    <section id="casos">
+      <h2>Casos de uso principales</h2>
+      <div class="cards">
+        <div class="card"><h3>1. Registrarse / Iniciar sesión</h3><p>Acceso para funciones de reproducción.</p></div>
+        <div class="card"><h3>2. Buscar contenido</h3><p>Disponible para visitantes y registrados.</p></div>
+        <div class="card"><h3>3. Ver descripción</h3><p>Ficha con detalles, duración, género, temporadas.</p></div>
+        <div class="card"><h3>4. Reproducir video</h3><p>Solo registrados.</p></div>
+        <div class="card"><h3>5. Continuar viendo</h3><p>Retomar desde el último punto guardado.</p></div>
+      </div>
+    </section>
+
+    <section id="clases">
+      <h2>Clases UML (resumen)</h2>
+      <div class="card">
+        <div class="list">
+          <div class="row"><div class="tag">Usuario</div> <div>Atributos: idUsuario, nombre, correo, contraseña, tipo. <br/>Métodos: registrarse(), iniciarSesion(), reproducir(), continuar().</div></div>
+          <div class="row"><div class="tag">Película</div> <div>Atributos: idPelicula, titulo, género, descripcion, duracion. <br/>Métodos: reproducir(), mostrarDescripcion().</div></div>
+          <div class="row"><div class="tag">Serie</div> <div>Atributos: idSerie, titulo, descripcion, temporadas[]. <br/>Métodos: reproducirCapitulo(), mostrarDescripcion().</div></div>
+          <div class="row"><div class="tag">Reproducción</div> <div>Atributos: idReproduccion, tiempoActual, estado. <br/>Métodos: iniciar(), pausar(), continuar().</div></div>
+          <div class="row"><div class="tag">Historial</div> <div>Atributos: idHistorial, usuario, listaReproducciones[]. <br/>Métodos: guardarProgreso(), cargarProgreso().</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="flujo">
+      <h2>Mini-diagrama: “Continuar viendo una película”</h2>
+      <p class="lead">Versión clara y pequeña para proyectar. Óvalos = inicio/fin, rectángulos = acciones, rombos = decisiones.</p>
+      <div class="flow">
+        <svg viewBox="0 0 900 420" role="img" aria-label="Mini diagrama de flujo continuar viendo">
+          <g font-family="system-ui,Segoe UI,Roboto" font-size="14" text-anchor="middle">
+            <ellipse cx="130" cy="60" rx="70" ry="24" fill="#0f1638" stroke="#4855a5"/>
+            <text x="130" y="64" fill="#e9ecff">Inicio</text>
+
+            <rect x="60" y="110" width="140" height="46" rx="10" fill="#16204a" stroke="#4855a5"/>
+            <text x="130" y="138" fill="#e9ecff">Iniciar sesión</text>
+
+            <polygon points="300,133 340,156 300,179 260,156" fill="#1b2758" stroke="#6aa1ff"/>
+            <text x="300" y="160" fill="#e9ecff">¿Válido?</text>
+
+            <rect x="230" y="70" width="140" height="40" rx="10" fill="#3a1e2a" stroke="#ff6b6b"/>
+            <text x="300" y="96" fill="#ffd5d5">Error login</text>
+
+            <rect x="420" y="110" width="180" height="46" rx="10" fill="#16204a" stroke="#4855a5"/>
+            <text x="510" y="138" fill="#e9ecff">Seleccionar película</text>
+
+            <polygon points="730,133 770,156 730,179 690,156" fill="#1b2758" stroke="#6aa1ff"/>
+            <text x="730" y="160" fill="#e9ecff">¿Hay progreso?</text>
+
+            <rect x="640" y="220" width="170" height="46" rx="10" fill="#16204a" stroke="#4855a5"/>
+            <text x="725" y="248" fill="#e9ecff">Reproducir desde inicio</text>
+
+            <rect x="730" y="40" width="170" height="46" rx="10" fill="#0d2f2a" stroke="#1dd1a1"/>
+            <text x="815" y="68" fill="#d8fff3">Continuar tiempo guardado</text>
+
+            <rect x="410" y="300" width="200" height="46" rx="10" fill="#0f2b3a" stroke="#2aa7d9"/>
+            <text x="510" y="328" fill="#d7f2ff">Guardar progreso</text>
+
+            <ellipse cx="510" cy="390" rx="70" ry="24" fill="#0f1638" stroke="#4855a5"/>
+            <text x="510" y="394" fill="#e9ecff">Fin</text>
+          </g>
+          <defs>
+            <marker id="arrow" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+              <path d="M0,0 L6,3 L0,6" fill="#6aa1ff" />
+            </marker>
+          </defs>
+          <g stroke="#6aa1ff" stroke-width="2" fill="none" marker-end="url(#arrow)">
+            <path d="M130,84 V110"/>
+            <path d="M200,133 H260"/>
+            <path d="M340,156 H420"/>
+            <path d="M690,156 H600"/>
+            <path d="M770,156 H815 V86"/>
+            <!-- Flecha corregida: desde decisión ¿Hay progreso? hacia Reproducir desde inicio -->
+            <path d="M730,179 V238 H725"/>
+            <path d="M725,266 V300 H610"/>
+            <path d="M510,346 V366"/>
+            <path d="M300,133 V110"/>
+          </g>
+        </svg>
+        <p style="opacity:.8; margin-top:8px">Nota: el diagrama completo puede ser enorme; usa esta versión para mostrar sin perder claridad.</p>
+      </div>
+    </section>
+
+    <section id="simulador">
+      <h2>Simulador del flujo (interactivo)</h2>
+      <p class="lead">Usa los botones para decidir el camino. El registro de eventos te ayuda a narrar la historia.</p>
+      <div class="card sim">
+        <div class="btns">
+          <button data-action="start">▶️ Inicio</button>
+          <button class="btn-outline" data-action="hasAccount">¿Tiene cuenta?</button>
+          <button class="btn-good" data-action="loginOk">Login válido</button>
+          <button class="btn-bad" data-action="loginFail">Login inválido</button>
+          <button data-action="selectMovie">Seleccionar película</button>
+          <button class="btn-outline" data-action="hasProgress">¿Hay progreso?</button>
+          <button class="btn-good" data-action="continue">Continuar donde dejó</button>
+          <button data-action="fromStart">Desde el inicio</button>
+          <button data-action="save">Guardar progreso</button>
+          <button data-action="end">⏹️ Fin</button>
+          <button id="clear-log" style="background:linear-gradient(180deg,#b02a37,#8b1d26);">Borrar historial</button>
+        </div>
+        <div id="state" class="card" style="background:rgba(255,255,255,.03)">
+          <h3 style="margin:0 0 6px">Estado actual</h3>
+          <div class="list">
+            <div class="row"><div class="tag">Cuenta</div><div id="s-account">—</div></div>
+            <div class="row"><div class="tag">Login</div><div id="s-login">—</div></div>
+            <div class="row"><div class="tag">Selección</div><div id="s-select">—</div></div>
+            <div class="row"><div class="tag">Progreso</div><div id="s-progress">—</div></div>
+            <div class="row"><div class="tag">Reproducción</div><div id="s-play">—</div></div>
+          </div>
+        </div>
+        <div class="card" style="background:rgba(255,255,255,.03)">
+          <h3 style="margin:0 0 6px">Registro de eventos</h3>
+          <ol id="log" style="margin:0; padding-left:18px; max-height:220px; overflow:auto"></ol>
+        </div>
+      </div>
+      <p style="opacity:.75; margin-top:8px">Sugerencia: usa <span class="kbd">Ctrl</span> + <span class="kbd">+</span>/<span class="kbd">-</span> para zoom del navegador al presentar.</p>
+    </section>
+
+    <section>
+      <h2>Conclusión</h2>
+      <div class="card">
+        <p><strong>Mensaje clave:</strong> Streaming prioriza una experiencia fluida para retomar contenido. El flujo (login → selección → historial → reproducción → guardado) conecta con los diagramas UML (actores, casos, clases y secuencia).</p>
+      </div>
+    </section>
+
+    <footer>
+      <div class="wrap" style="padding:0">
+        <small>© 2025 Streaming · Documento técnico – HTML, CSS y JS puros.</small>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function(){
+      const log = document.getElementById('log');
+      const S = {
+        account: document.getElementById('s-account'),
+        login: document.getElementById('s-login'),
+        select: document.getElementById('s-select'),
+        progress: document.getElementById('s-progress'),
+        play: document.getElementById('s-play')
+      };
+      const state = { account:null, login:null, select:null, progress:null, play:null };
+      const push = msg => { const li = document.createElement('li'); li.textContent = msg; log.appendChild(li); log.scrollTop = log.scrollHeight; };
+      const set = (k,v, msg) => { state[k]=v; S[k].textContent = v ?? '—'; if(msg) push(msg); };
+
+      const actions = {
+        start(){
+          ['account','login','select','progress','play'].forEach(k=>set(k,null));
+          push('Inicio del flujo');
+        },
+        hasAccount(){ set('account','Sí/No','Consulta: ¿el usuario tiene cuenta?'); },
+        loginOk(){ set('login','Válido','Login válido → acceso concedido'); },
+        loginFail(){ set('login','Inválido','Login inválido → termina el flujo'); },
+        selectMovie(){ set('select','Película elegida','El usuario selecciona una película/serie'); },
+        hasProgress(){ set('progress','Sí/No','¿Existe progreso guardado en el historial?'); },
+        continue(){ set('play','Reproducir desde tiempo guardado','Se continúa donde lo dejó'); },
+        fromStart(){ set('play','Reproducir desde el inicio','Se reproduce desde el comienzo'); },
+        save(){ push('Se guarda el progreso en Historial'); },
+        end(){ push('Fin del flujo'); }
+      };
+
+      document.querySelectorAll('[data-action]').forEach(btn=>{
+        btn.addEventListener('click', () => {
+          const a = btn.getAttribute('data-action');
+          actions[a] && actions[a]();
+        });
+      });
+
+      document.getElementById('clear-log').addEventListener('click', () => {
+        log.innerHTML = '';
+        push('Registro borrado.');
+      });
+    })();
+  </script>
+</body>
+</html>
